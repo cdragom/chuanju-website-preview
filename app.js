@@ -7,9 +7,9 @@ let toastTimer,previousFocus,activeCategory='全部',articleQuery='',program=0,o
 const overlay=$('#overlay-root');
 function toast(s){const t=$('.toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3500)}
 function openOverlay(html){previousFocus=document.activeElement;overlay.innerHTML=html;document.body.classList.add('locked');requestAnimationFrame(()=>{const el=$('input,button,a',overlay);el?.focus()})}
-function closeOverlay(){overlay.innerHTML='';document.body.classList.remove('locked');previousFocus?.focus()}
+function closeOverlay(){overlay.innerHTML='';document.body.classList.remove('locked');previousFocus?.focus({preventScroll:true})}
 function dialog(title,body){openOverlay(`<div class="dialog-backdrop"><section role="dialog" aria-modal="true" aria-label="${title}" class="legal-dialog"><div class="drawer-head"><h2>${title}</h2><button data-action="close-overlay" aria-label="关闭">${I('close')}</button></div>${body}</section></div>`)}
-function menu(){const groups=[['入戏，从这里开始',['home','knowledge','experience','shows','shop','about']],['走近一场好戏',['guide','booking','venue','collaborate']],['我的川韵记忆',['login','account','orders','checkout','ticket','settings']]];openOverlay(`<section class="menu-overlay" role="dialog" aria-modal="true" aria-label="全站导航"><div class="menu-top"><h2>川韵遗音</h2><button class="menu-close" data-action="close-overlay" aria-label="关闭全站导航">${I('close')}</button></div><div class="menu-sections">${groups.map(([title,keys])=>`<div><h3>${title}</h3>${keys.map(k=>`<a href="${C.pages[k][1]}">${C.pages[k][0]}${I('arrow')}</a>`).join('')}</div>`).join('')}</div><p class="menu-bottom">一声川韵，一次相遇。</p></section>`)}
+function menu(){const groups=[['入戏，从这里开始',['home','knowledge','experience','shows','shop','about']],['走近一场好戏',['guide','booking','venue','collaborate']],['我的川韵记忆',['login','account','orders','checkout','ticket','settings']]];openOverlay(`<section class="menu-overlay" role="dialog" aria-modal="true" aria-label="全站导航"><div class="menu-top">${C.brand()}<button class="menu-close" data-action="close-overlay" aria-label="关闭全站导航">${I('close')}</button></div><div class="menu-sections">${groups.map(([title,keys])=>`<div><h3>${title}</h3>${keys.map(k=>`<a href="${C.pages[k][1]}">${C.pages[k][0]}${I('arrow')}</a>`).join('')}</div>`).join('')}</div><p class="menu-bottom">一声川韵，一次相遇。</p></section>`)}
 function search(){openOverlay(`<div class="dialog-backdrop"><section role="dialog" aria-modal="true" aria-label="搜索川剧" class="search-dialog"><div class="drawer-head"><h2>你想认识川剧的哪一面？</h2><button data-action="close-overlay" aria-label="关闭搜索">${I('close')}</button></div><form id="global-search" class="search-box"><input name="q" aria-label="搜索关键词" placeholder="试试脸谱、变脸、白蛇传" required><button aria-label="开始搜索">${I('search')}</button></form><p>从脸谱、声腔到经典剧目，让一份好奇带你入戏。</p></section></div>`)}
 const legal={terms:['用户协议','本地演示仅用于学生网站界面与交互审核。填写手机号和验证码后会创建当前浏览器内的演示状态，不建立真实账户，也不提供实际购票服务。请勿在演示中填写敏感信息。'],privacy:['隐私政策','本预览不连接账户服务器。资料、示例订单与购物袋保存在当前浏览器本地；清除浏览器站点数据即可移除。表单内容不会通过网络发送。'], 'purchase-terms':['购票与入场须知','请在确认前核对演出、日期、场次与座位。本预览的所有票价、场馆、座位和订单均为演示，按钮不发起真实支付。电子票上的印章与票码无实际入场效力。正式观演请通过正规售票渠道购票，并以场馆规定为准。']};
 function updateCartCount(){const cart=C.read('cart',{}),n=Object.values(cart).reduce((a,b)=>a+b,0);$$('.cart-count').forEach(el=>el.textContent=n)}
@@ -52,6 +52,10 @@ else if(a==='next-quiz'){quizIndex++;if(quizIndex<3)showQuiz();else $('#quiz-bod
 if(b.dataset.feature!==undefined){const n=Number(b.dataset.feature),f=features[n];$$('[data-feature]').forEach(el=>{const on=el===b;el.classList.toggle('active',on);el.setAttribute('aria-selected',on)});$('#feature-detail').innerHTML=`<h3>${f[0]}</h3><p>${f[1]}</p><a class="text-link" href="${f[2]}">${f[3]}${I('arrow')}</a>`}
 if(b.dataset.program){program=(program+Number(b.dataset.program)+3)%3;$('#program-ticket').innerHTML=C.homeProgram(program);$('#program-count').textContent=`${program+1} / 3`}
 if(b.dataset.category){activeCategory=b.dataset.category;filterArticles()}
+if(b.dataset.knowledgePreview!==undefined){
+  const item=C.knowledgeHighlights[Number(b.dataset.knowledgePreview)];
+  if(item)openOverlay(`<div class="dialog-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="knowledge-preview-title" class="knowledge-preview"><div class="drawer-head"><h2 id="knowledge-preview-title">${item.category}</h2><button type="button" data-action="close-overlay" aria-label="关闭图片预览">${I('close')}</button></div><img src="assets/images/${item.image}" alt="${item.alt}"><div class="knowledge-preview-copy"><p>${item.copy}</p><a class="btn" href="knowledge.html?category=${encodeURIComponent(item.category)}#archive">阅读${item.category}${I('arrow')}</a></div></section></div>`);
+}
 if(b.dataset.showFilter){$$('[data-show-filter]').forEach(el=>{const on=el===b;el.classList.toggle('active',on);el.setAttribute('aria-selected',on)});const f=b.dataset.showFilter;$('#schedule-list').innerHTML=f==='手作工作坊'?`<div class="empty-state"><h3>周末脸谱手作体验</h3><p>2026年12月19日、20日 · 14:00 · 演示活动</p><a class="btn" href="experience.html#workshop">前往预约体验${I('arrow')}</a></div>`:C.showRows(C.shows.filter(s=>f==='全部活动'||s.kind===f))}
 if(b.dataset.productFilter){$$('[data-product-filter]').forEach(el=>{const on=el===b;el.classList.toggle('active',on);el.setAttribute('aria-selected',on)});$('#product-grid').innerHTML=C.productTiles(C.products.filter(p=>b.dataset.productFilter==='全部文创'||p.cat===b.dataset.productFilter))}
 if(b.dataset.add){const cart=C.read('cart',{});cart[b.dataset.add]=(cart[b.dataset.add]||0)+1;C.write('cart',cart);updateCartCount();toast('已加入购物袋，可以继续挑选')}
@@ -84,10 +88,54 @@ document.addEventListener('input',e=>{if(e.target.id==='diy-text')$('#diy-captio
 $('#avatar-file')?.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(f.size>2*1024*1024||!['image/jpeg','image/png','image/webp'].includes(f.type))return toast('请选择2MB以内的JPG、PNG或WebP图片');const reader=new FileReader();reader.onload=()=>{avatar=reader.result;$('#settings-avatar').innerHTML=`<img src="${avatar}" alt="我的头像">`;toast('头像已载入，点击保存修改即可保留')};reader.readAsDataURL(f)});
 overlay.addEventListener('click',e=>{if(e.target.classList.contains('dialog-backdrop'))closeOverlay()});
 document.addEventListener('keydown',e=>{if(!overlay.children.length)return;if(e.key==='Escape'){closeOverlay();return}if(e.key==='Tab'){const els=$$('a[href],button:not(:disabled),input,select,textarea,[tabindex="0"]',overlay).filter(el=>el.getClientRects().length);const first=els[0],last=els.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}});
-const regions=$$('.chapter,.editorial-hero');if($('.immersion'))document.documentElement.classList.add('immersion-root');
+const regions=$$('.home-opening,.chapter,.editorial-hero');
+const html=document.documentElement, header=$('.site-header'), opening=$('.home-opening'), stage=$('.opening-stage');
+const snap=Boolean($('.immersion'));
+const motion=window.matchMedia('(min-width: 761px) and (prefers-reduced-motion: no-preference)');
+const nativeTimeline=CSS.supports('view-timeline-name: --opening')&&CSS.supports('animation-range: contain');
+const openingCopy=$('.opening-copy'), openingNext=$('.opening-next'), openingShow=$('.opening-show'), chapterNav=$('.chapter-nav');
 let scrollQueued=false;
-function scrollState(){scrollQueued=false;const sectionLine=$('.site-header').offsetHeight+24;const current=regions.find(el=>{const r=el.getBoundingClientRect();return r.top<=sectionLine&&r.bottom>sectionLine});$('.site-header').classList.toggle('dark',current?.dataset.dark==='true');const nav=$('.chapter-nav');if(nav){nav.classList.toggle('on-dark',current?.dataset.dark==='true');$$('a',nav).forEach(a=>{const on=a.hash==='#'+current?.id;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})}}
-window.addEventListener('scroll',()=>{if(!scrollQueued){scrollQueued=true;requestAnimationFrame(scrollState)}},{passive:true});scrollState();updateCartCount();
+function scrollState(){
+  scrollQueued=false;
+  const sectionLine=header.offsetHeight+24;
+  const current=regions.find(el=>{const r=el.getBoundingClientRect();return r.top<=sectionLine&&r.bottom>sectionLine});
+  const moving=Boolean(opening&&motion.matches);
+  let progress=1;
+  if(moving){
+    const r=opening.getBoundingClientRect();
+    progress=Math.max(0,Math.min(1,-r.top/Math.max(1,r.height-stage.offsetHeight)));
+    if(!nativeTimeline)stage.style.setProperty('--opening-progress',progress);
+  }
+  // No snap point may intercept the natural scroll through the sticky opening.
+  html.classList.toggle('immersion-root',snap&&(!moving||progress===1));
+  const isOpening=current===opening&&Boolean(opening);
+  const isDark=isOpening?moving&&progress<.37:current?.dataset.dark==='true';
+  header.classList.toggle('dark',isDark);
+  header.classList.toggle('opening-nav',isOpening&&isDark);
+  if(openingCopy){
+    const settled=!moving||progress>=.56;
+    const showFeatured=!moving||progress<.36, showNext=moving&&progress<.82;
+    if(settled)openingCopy.inert=false;
+    if(showNext)openingNext.inert=false;
+    if(showFeatured)openingShow.inert=false;
+    const focused=document.activeElement;
+    if(!settled&&openingCopy.contains(focused)||!showFeatured&&openingShow===focused||!showNext&&openingNext===focused){
+      const target=settled?openingCopy.querySelector('a'):openingNext;
+      target.focus({preventScroll:true});
+    }
+    openingCopy.inert=!settled;
+    openingShow.inert=!showFeatured;
+    openingNext.inert=!showNext;
+  }
+  if(chapterNav){
+    chapterNav.classList.toggle('on-dark',isDark);
+    $$('a',chapterNav).forEach(a=>{const on=a.hash==='#'+current?.id;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+  }
+}
+function queueScrollState(){if(!scrollQueued){scrollQueued=true;requestAnimationFrame(scrollState)}}
+window.addEventListener('scroll',queueScrollState,{passive:true});
+if(opening){window.addEventListener('resize',queueScrollState,{passive:true});motion.addEventListener('change',queueScrollState);}
+scrollState();updateCartCount();
 if(C.page==='knowledge'&&$('#article-grid')){const p=new URLSearchParams(location.search);activeCategory=p.get('category')||'全部';if(!$$('[data-category]').some(b=>b.dataset.category===activeCategory))activeCategory='全部';articleQuery=p.get('q')||'';$('#article-search input').value=articleQuery;filterArticles()}
 if(C.page==='orders')refreshOrders();
 if(C.page==='collaborate'){const d=C.read('collaboration',null);if(d)Object.entries(d).forEach(([k,v])=>{const el=$(`[name="${k}"]`);if(el)el.value=v})}
