@@ -79,14 +79,17 @@ function showRows(list,selected){return list.map((s)=>{
   const href=current?'#booking-selection':`booking.html?show=${s.id}#booking-selection`;
   return `<article class="performance-card${current?' is-current':''}">
     <a class="performance-link" href="${href}" aria-label="${current?'继续选座：':'选座购票：'}${s.title}">
-      <div class="performance-image">${img(s.image,'')}</div>
-      <div class="performance-body">
-        <div class="performance-top"><span>${s.kind}</span><span aria-hidden="true"></span><time datetime="2026-12-${s.date}T19:30">${s.date} DEC</time></div>
-        <h3>${s.title}</h3>
-        <p>${s.desc}</p>
-        <div class="performance-bottom"><span>12月${s.date}日 19:30 <span class="performance-venue">· 川韵小剧场（示例）</span></span><strong>¥120<small> 起</small></strong><span class="performance-cta">${current?'继续选座':'选座购票'}${I('arrow')}</span></div>
+      <div class="performance-face">
+        <div class="performance-image">${img(s.image,'')}</div>
+        <div class="performance-body">
+          <div class="performance-top"><span>${s.kind}</span><span aria-hidden="true"></span><time datetime="2026-12-${s.date}T19:30">${s.date} DEC</time></div>
+          <div class="performance-middle">
+            <div><h3>${s.title}</h3><p>${s.desc}</p></div>
+            <span class="performance-barcode" aria-hidden="true"></span>
+          </div>
+          <div class="performance-bottom"><span class="performance-date">12月${s.date}日 19:30 <span class="performance-venue">· 川韵小剧场（示例）</span></span><strong>¥120<small> 起</small></strong><span class="performance-cta">${current?'继续选座':'选座购票'}${I('arrow')}</span></div>
+        </div>
       </div>
-      <span class="performance-stub" aria-hidden="true"></span>
     </a>
   </article>`;
 }).join('')}CY.showRows=showRows;

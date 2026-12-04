@@ -88,6 +88,49 @@ document.addEventListener('input',e=>{if(e.target.id==='diy-text')$('#diy-captio
 $('#avatar-file')?.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(f.size>2*1024*1024||!['image/jpeg','image/png','image/webp'].includes(f.type))return toast('请选择2MB以内的JPG、PNG或WebP图片');const reader=new FileReader();reader.onload=()=>{avatar=reader.result;$('#settings-avatar').innerHTML=`<img src="${avatar}" alt="我的头像">`;toast('头像已载入，点击保存修改即可保留')};reader.readAsDataURL(f)});
 overlay.addEventListener('click',e=>{if(e.target.classList.contains('dialog-backdrop'))closeOverlay()});
 document.addEventListener('keydown',e=>{if(!overlay.children.length)return;if(e.key==='Escape'){closeOverlay();return}if(e.key==='Tab'){const els=$$('a[href],button:not(:disabled),input,select,textarea,[tabindex="0"]',overlay).filter(el=>el.getClientRects().length);const first=els[0],last=els.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}});
+// Use the stationary link to normalize the cursor, as in VanillaTilt. Rotating
+// only the face keeps the hit area stable, including after the list is filtered.
+const ticketList=$('.schedule-list');
+if(ticketList){
+  const tiltMotion=matchMedia('(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)');
+  let activeTicket, pointer, tiltFrame=0;
+  function resetTicket(){
+    if(tiltFrame)cancelAnimationFrame(tiltFrame);
+    tiltFrame=0;
+    if(!activeTicket)return;
+    activeTicket.classList.remove('is-tilting');
+    activeTicket.style.removeProperty('--ticket-rx');
+    activeTicket.style.removeProperty('--ticket-ry');
+    activeTicket=null;
+  }
+  function renderTilt(){
+    tiltFrame=0;
+    if(!activeTicket?.isConnected)return resetTicket();
+    const r=activeTicket.getBoundingClientRect();
+    const position=(point,origin,span)=>Math.max(0,Math.min(1,(point-origin)/span));
+    const x=position(pointer.clientX,r.left,r.width),y=position(pointer.clientY,r.top,r.height);
+    activeTicket.style.setProperty('--ticket-rx',`${((.5-y)*6).toFixed(2)}deg`);
+    activeTicket.style.setProperty('--ticket-ry',`${((x-.5)*6).toFixed(2)}deg`);
+  }
+  function trackTicket(e){
+    if(e.pointerType!=='mouse'||!tiltMotion.matches)return;
+    const link=e.target.closest('.performance-link');
+    if(!link)return;
+    if(activeTicket!==link){
+      resetTicket();
+      activeTicket=link;
+      activeTicket.classList.add('is-tilting');
+    }
+    pointer=e;
+    if(!tiltFrame)tiltFrame=requestAnimationFrame(renderTilt);
+  }
+  ticketList.addEventListener('pointerover',trackTicket);
+  ticketList.addEventListener('pointermove',trackTicket,{passive:true});
+  ticketList.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&activeTicket&&!activeTicket.contains(e.relatedTarget))resetTicket()});
+  ticketList.addEventListener('pointercancel',resetTicket);
+  window.addEventListener('blur',resetTicket);
+  tiltMotion.addEventListener('change',resetTicket);
+}
 const regions=$$('.home-opening,.chapter,.editorial-hero');
 const html=document.documentElement, header=$('.site-header'), opening=$('.home-opening'), stage=$('.opening-stage');
 const snap=Boolean($('.immersion'));
