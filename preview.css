@@ -154,7 +154,13 @@
 .schedule-list, .booking-programs, body[data-page="shows"] .page-body > :is(.section-heading,.archive-bar,.note) { max-width:900px; margin-inline:auto; }
 .schedule-list { display:grid; gap:clamp(24px,4vw,44px); border-top:0; }
 .performance-card { --ticket-photo:33.33333%; --ticket-notch:11px; --ticket-barcode:34px; min-width:0; }
-.performance-link { display:block; border-radius:var(--radius-panel); }
+/* Shadow comes from the masked face, including its two cutouts. */
+.performance-link {
+  display:block; border-radius:var(--radius-panel);
+  filter:drop-shadow(0 2px 3px #3326191a) drop-shadow(0 7px 12px #45322021);
+  transition:filter .24s ease-out;
+}
+.performance-link:focus-visible { filter:drop-shadow(0 4px 6px #3326192b) drop-shadow(0 14px 19px #45322038); }
 .performance-link:focus-visible { outline:2px solid var(--red); outline-offset:5px; }
 .performance-face {
   display:grid; grid-template-columns:var(--ticket-photo) minmax(0,1fr); min-height:210px;
@@ -179,10 +185,17 @@
 .performance-date { margin-right:auto; }
 .performance-bottom strong { color:var(--red); font:23px/1.3 var(--serif); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .performance-bottom small { font-size:12px; }
-.performance-cta { display:inline-flex; align-items:center; gap:5px; color:var(--red); font-weight:600; white-space:nowrap; }
+/* Reserve the same button space at rest and on hover to keep the price still. */
+.performance-cta {
+  display:inline-flex; align-items:center; gap:5px; min-height:32px; padding:4px 10px;
+  border-radius:var(--radius-small); background:transparent; color:var(--red);
+  font-weight:600; white-space:nowrap; transition:background-color .16s ease-out,color .16s ease-out;
+}
 .performance-cta .icon { width:16px; height:16px; }
-.performance-link:focus-visible .performance-cta { text-decoration:underline; }
+.performance-link:focus-visible .performance-cta { background:var(--red); color:#fff; }
 @media (any-hover:hover) and (any-pointer:fine) {
+  .performance-link:hover { filter:drop-shadow(0 4px 6px #3326192b) drop-shadow(0 14px 19px #45322038); }
+  .performance-link:hover .performance-cta { background:var(--red); color:#fff; }
   .performance-image img { filter:grayscale(1); transition:filter .28s ease-out; }
   .performance-link:is(:hover,:focus-visible) .performance-image img { filter:none; }
 }
@@ -243,13 +256,18 @@
   .performance-bottom strong { font-size:17px; }
   .performance-bottom small { font-size:10px; }
   .performance-venue { display:none; }
+  .performance-cta { min-height:26px; padding:3px 6px; }
   .performance-cta .icon { width:13px; height:13px; }
 }
 @media (max-width:390px) {
   .opening-copy h1 { font-size:clamp(32px,9.1vw,40px); }
 }
+@media (max-width:380px) {
+  .performance-bottom { justify-content:flex-end; }
+  .performance-date { flex-basis:100%; margin:0; }
+}
 @media (prefers-reduced-motion:reduce) {
-  .performance-image img,
+  .performance-link, .performance-cta, .performance-image img,
   .knowledge-cover-card, .article-tile, .product-item, .experience-row { transition:none; }
   .knowledge-cover-card:focus-visible,.knowledge-cover-card:hover { --fan-scale:1; }
 }
