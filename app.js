@@ -6,8 +6,67 @@ const $$=(s,root=document)=>[...root.querySelectorAll(s)];
 let toastTimer,previousFocus,activeCategory='全部',articleQuery='',program=0,orderFilter='全部',notice=C.profile.notice,avatar=C.profile.avatar||'';
 const overlay=$('#overlay-root');
 function toast(s){const t=$('.toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3500)}
-function openOverlay(html){previousFocus=document.activeElement;overlay.innerHTML=html;document.body.classList.add('locked');requestAnimationFrame(()=>{const el=$('input,button,a',overlay);el?.focus()})}
-function closeOverlay(){overlay.innerHTML='';document.body.classList.remove('locked');previousFocus?.focus({preventScroll:true})}
+const canAnimate=matchMedia('(prefers-reduced-motion:no-preference)');
+let closePreview;
+function openOverlay(html,trigger=document.activeElement){
+  if(!overlay.firstElementChild)previousFocus=trigger;
+  overlay.innerHTML=html;
+  document.body.classList.add('locked');
+  $$('.site-header,#main,.site-footer').forEach(el=>el.inert=true);
+  const el=$('[data-action="close-overlay"],input,button',overlay);
+  el?.focus({preventScroll:true});
+}
+function finishOverlay(){
+  closePreview=null;
+  overlay.innerHTML='';
+  document.body.classList.remove('locked');
+  $$('.site-header,#main,.site-footer').forEach(el=>el.inert=false);
+  previousFocus?.focus({preventScroll:true});
+}
+function closeOverlay(){if(closePreview)closePreview();else finishOverlay()}
+function openKnowledgePreview(card,item){
+  const origin=$('img',card);
+  openOverlay(`<div class="dialog-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="knowledge-preview-title" class="knowledge-preview"><div class="drawer-head"><h2 id="knowledge-preview-title">${item.category}</h2><button type="button" data-action="close-overlay" aria-label="关闭图片预览">${I('close')}</button></div><img src="assets/images/${item.image}" alt="${item.alt}"><div class="knowledge-preview-copy"><p>${item.copy}</p><a class="btn" href="knowledge.html?category=${encodeURIComponent(item.category)}#archive">阅读${item.category}${I('arrow')}</a></div></section></div>`,card);
+  const dialog=$('.knowledge-preview',overlay), backdrop=dialog.parentElement, photo=$('img',dialog);
+  if(!canAnimate.matches||!origin.naturalWidth||!photo.complete||!photo.naturalWidth||!photo.animate)return;
+  const ease='cubic-bezier(.22,1,.36,1)';
+  let flight, running, closing=false;
+  function morph(reverse){
+    const from=origin.getBoundingClientRect(), to=photo.getBoundingClientRect();
+    const width=origin.offsetWidth,height=origin.offsetHeight;
+    const cardStyle=getComputedStyle(card);
+    const matrix=new DOMMatrixReadOnly(cardStyle.transform==='none'?undefined:cardStyle.transform);
+    const angle=Math.atan2(matrix.b,matrix.a),scale=Math.hypot(matrix.a,matrix.b);
+    const x=from.left+from.width/2, y=from.top+from.height/2;
+    const destinationScale=Math.min(to.width/width,to.height/height);
+    if(!destinationScale||!width||!height)return null;
+    flight=document.createElement('div');
+    flight.className='knowledge-preview-image-flight';
+    flight.style.cssText=`left:${x-width/2}px;top:${y-height/2}px;width:${width}px;height:${height}px;`;
+    const img=origin.cloneNode();img.alt='';img.style.objectPosition=getComputedStyle(origin).objectPosition;
+    flight.append(img);flight.setAttribute('aria-hidden','true');document.body.append(flight);
+    const range=[{transform:`rotate(${angle}rad) scale(${scale})`,borderRadius:cardStyle.borderRadius,opacity:1},{transform:`translate(${to.left+to.width/2-x}px,${to.top+to.height/2-y}px) scale(${destinationScale})`,borderRadius:'16px',opacity:0}];
+    dialog.classList.toggle('is-morphing',reverse);
+    card.classList.add('is-preview-origin');
+    return flight.animate(reverse?range.reverse():range,{duration:reverse?220:340,easing:ease,fill:'both'});
+  }
+  running=morph(false);
+  if(!running)return;
+  // Crossfade only the shared image; the dialog's controls stay usable throughout.
+  photo.animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'});
+  backdrop.animate([{backgroundColor:'#101b1700'},{backgroundColor:'#101b17aa'}],{duration:240,easing:ease});
+  running.onfinish=()=>{flight?.remove();flight=null;card.classList.remove('is-preview-origin');};
+  closePreview=()=>{
+    if(closing)return;
+    closing=true;
+    if(!canAnimate.matches||flight){running.cancel();flight?.remove();card.classList.remove('is-preview-origin');finishOverlay();return;}
+    running=morph(true);
+    if(!running){card.classList.remove('is-preview-origin');finishOverlay();return;}
+    backdrop.classList.add('is-closing-preview');
+    backdrop.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease-out',fill:'forwards'});
+    running.onfinish=()=>{flight?.remove();card.classList.remove('is-preview-origin');finishOverlay();};
+  };
+}
 function dialog(title,body){openOverlay(`<div class="dialog-backdrop"><section role="dialog" aria-modal="true" aria-label="${title}" class="legal-dialog"><div class="drawer-head"><h2>${title}</h2><button data-action="close-overlay" aria-label="关闭">${I('close')}</button></div>${body}</section></div>`)}
 function menu(){const groups=[['入戏，从这里开始',['home','knowledge','experience','shows','shop','about']],['走近一场好戏',['guide','booking','venue','collaborate']],['我的川韵记忆',['login','account','orders','checkout','ticket','settings']]];openOverlay(`<section class="menu-overlay" role="dialog" aria-modal="true" aria-label="全站导航"><div class="menu-top">${C.brand()}<button class="menu-close" data-action="close-overlay" aria-label="关闭全站导航">${I('close')}</button></div><div class="menu-sections">${groups.map(([title,keys])=>`<div><h3>${title}</h3>${keys.map(k=>`<a href="${C.pages[k][1]}">${C.pages[k][0]}${I('arrow')}</a>`).join('')}</div>`).join('')}</div><p class="menu-bottom">一声川韵，一次相遇。</p></section>`)}
 function search(){openOverlay(`<div class="dialog-backdrop"><section role="dialog" aria-modal="true" aria-label="搜索川剧" class="search-dialog"><div class="drawer-head"><h2>你想认识川剧的哪一面？</h2><button data-action="close-overlay" aria-label="关闭搜索">${I('close')}</button></div><form id="global-search" class="search-box"><input name="q" aria-label="搜索关键词" placeholder="试试脸谱、变脸、白蛇传" required><button aria-label="开始搜索">${I('search')}</button></form><p>从脸谱、声腔到经典剧目，让一份好奇带你入戏。</p></section></div>`)}
@@ -31,7 +90,7 @@ let quizIndex=0,quizScore=0,quizAnswered=false;
 function showQuiz(){quizAnswered=false;const q=window.CHUANJU_QUIZ[quizIndex];$('#quiz-body').innerHTML=`<p class="small muted" style="margin-bottom:16px">川剧小问答 · ${quizIndex+1} / 3</p><h3>${q.q}</h3><div class="quiz-options">${q.options.map((s,i)=>`<button data-answer="${i}">${s}</button>`).join('')}</div><p id="quiz-feedback" class="small" role="status"></p><button class="btn outline" data-action="next-quiz" hidden style="margin:22px 0">${quizIndex===2?'查看结果':'下一题'}${I('arrow')}</button>`}
 function savePoster(){const canvas=document.createElement('canvas');canvas.width=960;canvas.height=1200;const x=canvas.getContext('2d'),photo=$('#diy-photo');x.fillStyle=$('.poster-preview').style.background||'#a3332c';x.fillRect(0,0,960,1200);x.strokeStyle='#d6bf8e';x.lineWidth=2;x.strokeRect(28,28,904,1144);const w=740,h=830,ratio=Math.min(w/photo.naturalWidth,h/photo.naturalHeight);x.drawImage(photo,(960-photo.naturalWidth*ratio)/2,70,photo.naturalWidth*ratio,photo.naturalHeight*ratio);x.fillStyle='#fff0d7';x.textAlign='center';x.font='42px ChuanSerif';x.fillText($('#diy-text').value||'千面之间，自有川韵',480,1000);x.font='22px ChuanSans';x.fillText('川韵遗音 · 灵感纪念',480,1065);x.font='14px ChuanSans';x.fillText('脸谱照片：Esc861 / 公有领域 · 中国戏曲通用脸谱示意',480,1130);try{const a=document.createElement('a');a.download='川韵遗音-灵感纪念卡.png';a.href=canvas.toDataURL('image/png');a.click();toast('灵感卡已准备好，请查看浏览器下载')}catch{toast('当前浏览器限制图片下载，可截图保存这张灵感卡')}}
 function validPhone(s){return /^1[3-9]\d{9}$/.test(s.replace(/\s/g,''))}
-function setFormMessage(form,s){$('.form-message',form).textContent=s}
+function setFormMessage(form,s,state='success'){const msg=$('.form-message',form);msg.dataset.state=state;msg.textContent=s;}
 function go(url){location.href=url}
 document.addEventListener('click',e=>{
 const b=e.target.closest('button,a');if(!b)return;
@@ -40,10 +99,10 @@ if(a==='menu')menu();else if(a==='search')search();else if(a==='close-overlay')c
 else if(a==='credits')dialog('图片与版权',`<p>本次仅使用此前已收集的免费照片，无付费AI生图。部分剧目、体验、人物与文创图片为相近题材示意。</p><p>川剧舞台：David McBride / CC0；Colegota / CC BY-SA 2.5 es；Itsperrygood / CC BY-SA 4.0。脸谱：Esc861 / 公有领域，Ralbahitha / CC BY-SA 4.0。变脸：Marc Cooper / CC0。</p><p>完整作者、素材来源与授权链接请查看<a class="text-link" href="credits.html" target="_blank" rel="noopener">图片与字体授权说明</a>。字体使用 Noto Sans SC 与 Noto Serif SC，按 SIL Open Font License 授权。</p>`);
 else if(a==='reset-articles'){activeCategory='全部';articleQuery='';$('#article-search input').value='';filterArticles()}
 else if(a==='confirm-seats'){if(!C.booking.seats.length)return toast('请先选择至少一个座位');C.write('booking',C.booking);go(C.read('loggedIn',false)?'checkout.html':'login.html?next=checkout')}
-else if(a==='send-code'){const phone=$('#login-form [name=phone]').value;if(!validPhone(phone)){setFormMessage($('#login-form'),'请填写正确的11位手机号，再获取演示验证码。');return}$('#code-hint').textContent='演示验证码：123456（无需接收短信）';setFormMessage($('#login-form'),'演示验证码已显示在输入框下方。');b.disabled=true;let seconds=30;b.textContent=`${seconds}秒后重试`;const timer=setInterval(()=>{seconds--;b.textContent=seconds?`${seconds}秒后重试`:'获取验证码';if(!seconds){clearInterval(timer);b.disabled=false}},1000)}
+else if(a==='send-code'){const phone=$('#login-form [name=phone]').value;if(!validPhone(phone)){setFormMessage($('#login-form'),'请填写正确的11位手机号，再获取演示验证码。','error');return}$('#code-hint').textContent='演示验证码：123456（无需接收短信）';setFormMessage($('#login-form'),'演示验证码已显示在输入框下方。');b.disabled=true;let seconds=30;b.textContent=`${seconds}秒后重试`;const timer=setInterval(()=>{seconds--;b.textContent=seconds?`${seconds}秒后重试`:'获取验证码';if(!seconds){clearInterval(timer);b.disabled=false}},1000)}
 else if(a==='logout'){C.write('loggedIn',false);go('login.html')}
 else if(a==='notice'){notice=!notice;b.setAttribute('aria-checked',notice)}
-else if(a==='edit-phone'){$('#phone-editor').hidden=!$('#phone-editor').hidden;if(!$('#phone-editor').hidden)$('#phone-editor input').focus()}
+else if(a==='edit-phone'){$('#phone-editor').hidden=!$('#phone-editor').hidden;b.setAttribute('aria-expanded',!$('#phone-editor').hidden);if(!$('#phone-editor').hidden)$('#phone-editor input').focus()}
 else if(a==='print-ticket'){window.print()}
 else if(a==='copy-address'){const address='成都市 · 示例文化街区1号（原型示例，不可用于导航）';if(navigator.clipboard?.writeText)navigator.clipboard.writeText(address).then(()=>toast('示例地址已复制，请勿用于实际导航')).catch(()=>dialog('示例地址',`<p>${address}</p>`));else dialog('示例地址',`<p>${address}</p>`)}
 else if(a==='save-poster')savePoster();
@@ -54,7 +113,7 @@ if(b.dataset.program){program=(program+Number(b.dataset.program)+3)%3;$('#progra
 if(b.dataset.category){activeCategory=b.dataset.category;filterArticles()}
 if(b.dataset.knowledgePreview!==undefined){
   const item=C.knowledgeHighlights[Number(b.dataset.knowledgePreview)];
-  if(item)openOverlay(`<div class="dialog-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="knowledge-preview-title" class="knowledge-preview"><div class="drawer-head"><h2 id="knowledge-preview-title">${item.category}</h2><button type="button" data-action="close-overlay" aria-label="关闭图片预览">${I('close')}</button></div><img src="assets/images/${item.image}" alt="${item.alt}"><div class="knowledge-preview-copy"><p>${item.copy}</p><a class="btn" href="knowledge.html?category=${encodeURIComponent(item.category)}#archive">阅读${item.category}${I('arrow')}</a></div></section></div>`);
+  if(item)openKnowledgePreview(b,item);
 }
 if(b.dataset.showFilter){$$('[data-show-filter]').forEach(el=>{const on=el===b;el.classList.toggle('active',on);el.setAttribute('aria-selected',on)});const f=b.dataset.showFilter;$('#schedule-list').innerHTML=f==='手作工作坊'?`<div class="empty-state"><h3>周末脸谱手作体验</h3><p>2026年12月19日、20日 · 14:00 · 演示活动</p><a class="btn" href="experience.html#workshop">前往预约体验${I('arrow')}</a></div>`:C.showRows(C.shows.filter(s=>f==='全部活动'||s.kind===f))}
 if(b.dataset.productFilter){$$('[data-product-filter]').forEach(el=>{const on=el===b;el.classList.toggle('active',on);el.setAttribute('aria-selected',on)});$('#product-grid').innerHTML=C.productTiles(C.products.filter(p=>b.dataset.productFilter==='全部文创'||p.cat===b.dataset.productFilter))}
@@ -76,12 +135,12 @@ if(b.dataset.answer!==undefined&&!quizAnswered){quizAnswered=true;const q=window
 document.addEventListener('submit',e=>{const form=e.target;if(!form.id)return;e.preventDefault();const data=Object.fromEntries(new FormData(form));
 if(form.id==='global-search'){go('knowledge.html?q='+encodeURIComponent(data.q)+'#archive')}
 if(form.id==='article-search'){articleQuery=$('input',form).value.trim();filterArticles()}
-if(form.id==='login-form'){if(!validPhone(data.phone))return setFormMessage(form,'手机号格式不正确，请填写11位大陆手机号。');if(data.code!=='123456')return setFormMessage(form,'演示验证码为123456，请检查后重试。');C.profile.phone=data.phone;C.write('profile',C.profile);C.write('loggedIn',true);go(new URLSearchParams(location.search).get('next')==='checkout'?'checkout.html':'account.html')}
-if(form.id==='settings-form'){const phone=$('[name=phone]',form).value;if(!validPhone(phone))return setFormMessage(form,'手机号格式不正确，请修改为11位大陆手机号。');C.profile={...C.profile,name:data.name.trim()||'川韵新朋友',bio:data.bio,phone,notice,avatar};if(C.write('profile',C.profile)){setFormMessage(form,'资料已更新，已保存到当前浏览器。');$('#phone-masked').textContent=phone.slice(0,3)+' **** '+phone.slice(-4);toast('资料已更新')}else setFormMessage(form,'本地存储空间不足，请选用更小的头像后重试。')}
-if(form.id==='checkout-form'){if(!validPhone(data.phone))return setFormMessage(form,'请检查联系手机号，填写11位大陆手机号。');if(!C.booking.seats.length)return setFormMessage(form,'还没有选择座位，请返回购票页重新选座。');C.profile.name=data.name;C.profile.phone=data.phone;C.write('profile',C.profile);C.write('paid',{...C.booking,payment:data.payment});go('ticket.html')}
-if(form.id==='collab-form'){if(!validPhone(data.contact)&&!/^\S+@\S+\.\S+$/.test(data.contact))return setFormMessage(form,'请填写有效的手机号或电子邮箱，方便后续沟通。');C.write('collaboration',data);setFormMessage(form,'合作需求已保存在当前浏览器。本预览不会向外发送，请保留这份内容以便后续沟通。');toast('合作需求已在本地保存')}
+if(form.id==='login-form'){if(!validPhone(data.phone))return setFormMessage(form,'手机号格式不正确，请填写11位大陆手机号。','error');if(data.code!=='123456')return setFormMessage(form,'演示验证码为123456，请检查后重试。','error');C.profile.phone=data.phone;C.write('profile',C.profile);C.write('loggedIn',true);go(new URLSearchParams(location.search).get('next')==='checkout'?'checkout.html':'account.html')}
+if(form.id==='settings-form'){const phone=$('[name=phone]',form).value;if(!validPhone(phone))return setFormMessage(form,'手机号格式不正确，请修改为11位大陆手机号。','error');C.profile={...C.profile,name:data.name.trim()||'川韵新朋友',bio:data.bio,phone,notice,avatar};if(C.write('profile',C.profile)){setFormMessage(form,'资料已更新，已保存到当前浏览器。');$('#phone-masked').textContent=phone.slice(0,3)+' **** '+phone.slice(-4);toast('资料已更新')}else setFormMessage(form,'本地存储空间不足，请选用更小的头像后重试。','error')}
+if(form.id==='checkout-form'){if(!validPhone(data.phone))return setFormMessage(form,'请检查联系手机号，填写11位大陆手机号。','error');if(!C.booking.seats.length)return setFormMessage(form,'还没有选择座位，请返回购票页重新选座。','error');C.profile.name=data.name;C.profile.phone=data.phone;C.write('profile',C.profile);C.write('paid',{...C.booking,payment:data.payment});go('ticket.html')}
+if(form.id==='collab-form'){if(!validPhone(data.contact)&&!/^\S+@\S+\.\S+$/.test(data.contact))return setFormMessage(form,'请填写有效的手机号或电子邮箱，方便后续沟通。','error');C.write('collaboration',data);setFormMessage(form,'合作需求已保存在当前浏览器。本预览不会向外发送，请保留这份内容以便后续沟通。');toast('合作需求已在本地保存')}
 if(form.id==='checkin-form'){C.write('checkin',data.message);setFormMessage(form,'这段心情已保存，下次打开体验时还可以看到。');toast('今天的川剧心情，已为你留住')}
-if(form.id==='workshop-form'){if(!validPhone(data.phone))return setFormMessage(form,'请填写正确的11位手机号。');C.write('workshop',data);setFormMessage(form,`演示预约已保存：${data.date}，${data.people}。该记录不构成实际活动报名。`)}
+if(form.id==='workshop-form'){if(!validPhone(data.phone))return setFormMessage(form,'请填写正确的11位手机号。','error');C.write('workshop',data);setFormMessage(form,`演示预约已保存：${data.date}，${data.people}。该记录不构成实际活动报名。`)}
 });
 document.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;const tab=e.target.closest('[role=tab]');if(!tab)return;const tabs=$$('[role=tab]',tab.closest('[role=tablist]')),index=tabs.indexOf(tab),next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;e.preventDefault();tabs[next].focus();tabs[next].click()});
 document.addEventListener('input',e=>{if(e.target.id==='diy-text')$('#diy-caption').textContent=e.target.value||'千面之间，自有川韵';if(e.target.id==='pan-stage')$('.view-stage').style.setProperty('--pan',e.target.value+'%')});
@@ -131,12 +190,24 @@ if(ticketList){
   window.addEventListener('blur',resetTicket);
   tiltMotion.addEventListener('change',resetTicket);
 }
+// The lead image finishes the opening; let the following chapter settle as one group.
+const motion=matchMedia('(min-width: 761px) and (prefers-reduced-motion: no-preference)');
+const storyPanels=$('#stories .hanging-panels');
+if(storyPanels?.animate&&'IntersectionObserver' in window){
+  const observer=new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting)return;
+    observer.disconnect();
+    if(motion.matches&&!storyPanels.contains(document.activeElement)){
+      const entrance=storyPanels.animate([{translate:'0 18px',opacity:.84},{translate:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.22,1,.36,1)'});
+      storyPanels.addEventListener('focusin',()=>entrance.cancel(),{once:true});
+    }
+  },{threshold:.28});
+  observer.observe(storyPanels);
+}
 const regions=$$('.home-opening,.chapter,.editorial-hero');
-const html=document.documentElement, header=$('.site-header'), opening=$('.home-opening'), stage=$('.opening-stage');
-const snap=Boolean($('.immersion'));
-const motion=window.matchMedia('(min-width: 761px) and (prefers-reduced-motion: no-preference)');
+const header=$('.site-header'), opening=$('.home-opening'), stage=$('.opening-stage');
 const nativeTimeline=CSS.supports('view-timeline-name: --opening')&&CSS.supports('animation-range: contain');
-const openingCopy=$('.opening-copy'), openingNext=$('.opening-next'), openingShow=$('.opening-show'), chapterNav=$('.chapter-nav');
+const openingCTA=$('.opening-copy a'), openingNext=$('.opening-next'), openingShow=$('.opening-show'), chapterNav=$('.chapter-nav');
 let scrollQueued=false;
 function scrollState(){
   scrollQueued=false;
@@ -149,24 +220,22 @@ function scrollState(){
     progress=Math.max(0,Math.min(1,-r.top/Math.max(1,r.height-stage.offsetHeight)));
     if(!nativeTimeline)stage.style.setProperty('--opening-progress',progress);
   }
-  // No snap point may intercept the natural scroll through the sticky opening.
-  html.classList.toggle('immersion-root',snap&&(!moving||progress===1));
   const isOpening=current===opening&&Boolean(opening);
   const isDark=isOpening?moving&&progress<.37:current?.dataset.dark==='true';
   header.classList.toggle('dark',isDark);
   header.classList.toggle('opening-nav',isOpening&&isDark);
-  if(openingCopy){
-    const settled=!moving||progress>=.56;
+  if(openingCTA){
+    const settled=!moving||progress>=.45;
     const showFeatured=!moving||progress<.36, showNext=moving&&progress<.82;
-    if(settled)openingCopy.inert=false;
+    if(settled)openingCTA.inert=false;
     if(showNext)openingNext.inert=false;
     if(showFeatured)openingShow.inert=false;
     const focused=document.activeElement;
-    if(!settled&&openingCopy.contains(focused)||!showFeatured&&openingShow===focused||!showNext&&openingNext===focused){
-      const target=settled?openingCopy.querySelector('a'):openingNext;
+    if((!settled&&openingCTA===focused)||(!showFeatured&&openingShow===focused)||(!showNext&&openingNext===focused)){
+      const target=settled?openingCTA:openingNext;
       target.focus({preventScroll:true});
     }
-    openingCopy.inert=!settled;
+    openingCTA.inert=!settled;
     openingShow.inert=!showFeatured;
     openingNext.inert=!showNext;
   }
