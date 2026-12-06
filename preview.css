@@ -426,6 +426,25 @@ body[data-page="knowledge"] .portrait-strip figcaption { margin-top:12px; }
 .panel-label small { display:block; margin-top:6px; font:13px/1.35 var(--sans); color:#f4e6cc; }
 .is-expanded .panel-label { opacity:1; transform:translateX(0); }
 
+/* On desktop the photography fills the available chapter height. */
+@media (min-width:1001px) {
+  #stories {
+    align-items:stretch;
+    padding-block:calc(var(--header-height) + clamp(20px, 3svh, 34px)) clamp(16px, 2.4svh, 28px);
+  }
+  #stories .stories-layout { display:grid; grid-template-rows:auto minmax(360px,1fr); }
+  #stories .hanging-intro { margin-bottom:clamp(16px, 2.4svh, 26px); }
+  #stories .hanging-panels { height:auto; }
+  #play .feature-art { height:clamp(560px, 73svh, 900px); }
+  #onstage .stage-ticket {
+    min-height:clamp(480px, 69svh, 820px);
+    grid-template-columns:minmax(0,1fr) 260px;
+  }
+  #onstage .stage-ticket > img { min-height:0; max-height:none; }
+  #onstage .stage-ticket-content { display:grid; align-content:center; }
+  .knowledge-fan { height:clamp(440px, 62svh, 720px); }
+}
+
 /* Clip just the label so icons, focus outlines and button boxes stay put. */
 .button-roll { display:inline-block; vertical-align:top; overflow:clip; min-width:0; }
 .button-roll-line { position:relative; display:block; }
