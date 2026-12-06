@@ -322,3 +322,38 @@ html { accent-color:var(--red); }
   .knowledge-cover-card, .performance-link, .performance-cta, .fan-plus { transition:none; }
   :where(.btn,.choice,.seat,.circle-btn):active { scale:none; }
 }
+
+/* Home's closing rail. Two equal sets keep the translation seamless. */
+.chapter-nav.at-footer:not(:focus-within) { visibility:hidden; }
+body[data-page="home"] #continuing { min-height: min(80svh, 830px); padding-bottom: clamp(32px,5vh,60px); }
+.home-footer-rail {
+  --rail-tile: max(158px, 17.4vw);
+  --rail-gap: clamp(12px,1.25vw,24px);
+  overflow: hidden;
+  padding-bottom: clamp(12px,1.2vw,22px);
+  background: var(--paper);
+}
+.home-rail-controls { display:flex; justify-content:flex-end; margin-bottom:8px; }
+.home-rail-toggle { width:36px; height:36px; display:grid; place-items:center; border:1px solid var(--line); border-radius:50%; color:var(--green); background:var(--paper); }
+.home-rail-toggle[hidden], .rail-play-icon, .is-user-paused .rail-pause-icon { display:none; }
+.is-user-paused .rail-play-icon { display:inline; }
+.home-rail-toggle:hover { color:var(--white); background:var(--green); border-color:var(--green); }
+.home-rail-track { display:flex; width:max-content; margin-left:calc(var(--rail-tile) * -.74); }
+.home-rail-set { display:flex; flex:none; gap:var(--rail-gap); padding-right:var(--rail-gap); }
+.home-rail-tile { flex:none; width:var(--rail-tile); aspect-ratio:1; }
+.home-rail-shape { width:100%; height:100%; overflow:hidden; }
+.home-rail-shape img { width:100%; height:100%; object-fit:cover; }
+.rail-round,.rail-jade { border-radius:50%; background:#31594e; }
+.rail-round img { object-position:50% 32%; }
+.rail-arch { border-radius:50% 50% 0 0; background:#608580; }
+.rail-bowl { border-radius:0 0 50% 50%; background:#b55449; }
+.rail-fan { border-radius:100% 0 0 0; background:#392d25; }
+.rail-fan img { object-position:64% 48%; }
+.rail-quarter { border-radius:0 0 0 100%; background:#cb9246; }
+@keyframes home-rail-slide { to { transform:translateX(-50%); } }
+@media (prefers-reduced-motion:no-preference) {
+  .home-rail-track { animation:home-rail-slide 66s linear infinite paused; }
+  .home-footer-rail.is-playing .home-rail-track { animation-play-state:running; }
+}
+@media (prefers-reduced-motion:reduce) { .home-rail-toggle { display:none; } }
+@media print { .home-footer-rail { display:none; } }

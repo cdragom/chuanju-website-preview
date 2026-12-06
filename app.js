@@ -204,6 +204,32 @@ if(storyPanels?.animate&&'IntersectionObserver' in window){
   },{threshold:.28});
   observer.observe(storyPanels);
 }
+const footerRail=$('.home-footer-rail');
+if(footerRail&&'IntersectionObserver' in window){
+  const toggle=$('.home-rail-toggle',footerRail), track=$('.home-rail-track',footerRail);
+  let visible=false, paused=false, lastY=window.scrollY;
+  function syncRail(){
+    toggle.hidden=!canAnimate.matches;
+    const label=paused?'播放图形滚动':'暂停图形滚动';
+    toggle.setAttribute('aria-label',label);
+    toggle.title=label;
+    footerRail.classList.toggle('is-user-paused',paused);
+    footerRail.classList.toggle('is-playing',visible&&!paused&&canAnimate.matches&&!document.hidden);
+  }
+  const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;syncRail();});
+  observer.observe(footerRail);
+  toggle.addEventListener('click',()=>{paused=!paused;syncRail();});
+  canAnimate.addEventListener('change',syncRail);
+  document.addEventListener('visibilitychange',syncRail);
+  // A small scroll boost advances the same loop without taking over page scroll.
+  window.addEventListener('scroll',()=>{
+    const distance=Math.abs(window.scrollY-lastY);
+    lastY=window.scrollY;
+    if(!distance||!footerRail.classList.contains('is-playing'))return;
+    const loop=track.getAnimations?.()[0];
+    if(typeof loop?.currentTime==='number')loop.currentTime+=Math.min(distance*2,95);
+  },{passive:true});
+}
 const regions=$$('.home-opening,.chapter,.editorial-hero');
 const header=$('.site-header'), opening=$('.home-opening'), stage=$('.opening-stage');
 const nativeTimeline=CSS.supports('view-timeline-name: --opening')&&CSS.supports('animation-range: contain');
@@ -240,6 +266,7 @@ function scrollState(){
     openingNext.inert=!showNext;
   }
   if(chapterNav){
+    chapterNav.classList.toggle('at-footer',Boolean(footerRail&&footerRail.getBoundingClientRect().top<innerHeight/2+110));
     chapterNav.classList.toggle('on-dark',isDark);
     $$('a',chapterNav).forEach(a=>{const on=a.hash==='#'+current?.id;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
   }
