@@ -31,20 +31,21 @@ function mount(rail, T) {
   const tiles = [...track.querySelectorAll('.home-rail-tile')];
   const loader = new T.TextureLoader();
   const round = [.5,.5,.5,.5];
+  const bowl = [0,0,.5,.5];
   // End caps and walls have independent colors. Each pair in the marquee shares a solid and a clock.
   const designs = [
     [round, '#8bb49b', '#31594e', 'y', 2100],
     [round, '#31594e', '#e8a2a2', 'y', 4100],
-    [[0,0,.5,.5], '#e8a2a2', '#ac4235', 'x', 3200],
+    [bowl, '#e8a2a2', '#ac4235', 'x', 3200],
     [[1,0,0,0], '#392d25', '#608580', 'y', 5700],
     [[0,0,0,1], '#cb9246', '#9d4738', 'x', 6400],
-    [[.5,.5,0,0], '#608580', '#31594e', 'x', 4800, 1.25],
+    [bowl, '#608580', '#31594e', 'x', 4800],
   ];
-  const solids = designs.map(([corners, face, wall, axis, wait, depth = 2], i) => {
+  const solids = designs.map(([corners, face, wall, axis, wait], i) => {
     const geometry = new T.ExtrudeGeometry(outline(T, corners), {
-      depth, bevelEnabled:false, curveSegments:24,
+      depth:2, bevelEnabled:false, curveSegments:24,
     });
-    geometry.translate(0, 0, -depth / 2);
+    geometry.translate(0, 0, -1);
     const {position, uv} = geometry.attributes;
     // Normalize photo UVs on both caps and keep the back readable after a half turn.
     const caps = geometry.groups[0];
