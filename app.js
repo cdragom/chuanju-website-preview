@@ -70,9 +70,9 @@ function openKnowledgePreview(card,item){
 function dialog(title,body){openOverlay(`<div class="dialog-backdrop"><section role="dialog" aria-modal="true" aria-label="${title}" class="legal-dialog"><div class="drawer-head"><h2>${title}</h2><button data-action="close-overlay" aria-label="关闭">${I('close')}</button></div>${body}</section></div>`)}
 function menu(){const groups=[['入戏，从这里开始',['home','knowledge','experience','shows','shop','about']],['走近一场好戏',['guide','booking','venue','collaborate']],['我的川韵记忆',['login','account','orders','checkout','ticket','settings']]];openOverlay(`<section class="menu-overlay" role="dialog" aria-modal="true" aria-label="全站导航"><div class="menu-top">${C.brand()}<button class="menu-close" data-action="close-overlay" aria-label="关闭全站导航">${I('close')}</button></div><div class="menu-sections">${groups.map(([title,keys])=>`<div><h3>${title}</h3>${keys.map(k=>`<a href="${C.pages[k][1]}">${C.pages[k][0]}${I('arrow')}</a>`).join('')}</div>`).join('')}</div><p class="menu-bottom">一声川韵，一次相遇。</p></section>`)}
 function search(){openOverlay(`<div class="dialog-backdrop"><section role="dialog" aria-modal="true" aria-label="搜索川剧" class="search-dialog"><div class="drawer-head"><h2>你想认识川剧的哪一面？</h2><button data-action="close-overlay" aria-label="关闭搜索">${I('close')}</button></div><form id="global-search" class="search-box"><input name="q" aria-label="搜索关键词" placeholder="试试脸谱、变脸、白蛇传" required><button aria-label="开始搜索">${I('search')}</button></form><p>从脸谱、声腔到经典剧目，让一份好奇带你入戏。</p></section></div>`)}
-const legal={terms:['用户协议','本地演示仅用于学生网站界面与交互审核。填写手机号和验证码后会创建当前浏览器内的演示状态，不建立真实账户，也不提供实际购票服务。请勿在演示中填写敏感信息。'],privacy:['隐私政策','本预览不连接账户服务器。资料、示例订单与购物袋保存在当前浏览器本地；清除浏览器站点数据即可移除。表单内容不会通过网络发送。'], 'purchase-terms':['购票与入场须知','请在确认前核对演出、日期、场次与座位。本预览的所有票价、场馆、座位和订单均为演示，按钮不发起真实支付。电子票上的印章与票码无实际入场效力。正式观演请通过正规售票渠道购票，并以场馆规定为准。']};
+const legal={terms:['用户协议','填写手机号和验证码后会创建当前浏览器内的演示状态，不建立真实账户，也不提供实际购票服务。请勿在演示中填写敏感信息。'],privacy:['隐私政策','本预览不连接账户服务器。资料、示例订单与购物袋保存在当前浏览器本地；清除浏览器站点数据即可移除。表单内容不会通过网络发送。'], 'purchase-terms':['购票与入场须知','请在确认前核对演出、日期、场次与座位。本预览的所有票价、场馆、座位和订单均为演示，按钮不发起真实支付。电子票上的印章与票码无实际入场效力。正式观演请通过正规售票渠道购票，并以场馆规定为准。']};
 function updateCartCount(){const cart=C.read('cart',{}),n=Object.values(cart).reduce((a,b)=>a+b,0);$$('.cart-count').forEach(el=>el.textContent=n)}
-function cart(){const data=C.read('cart',{}),items=C.products.filter(p=>data[p.id]);let total=items.reduce((a,p)=>a+p.price*data[p.id],0);openOverlay(`<div class="dialog-backdrop"><section class="cart-drawer" role="dialog" aria-modal="true" aria-label="我的购物袋"><div class="drawer-head"><h2>我的购物袋</h2><button data-action="close-overlay" aria-label="关闭购物袋">${I('close')}</button></div>${items.length?items.map(p=>`<article class="cart-line"><img src="assets/images/${p.image}" alt="${p.name}的示意图片"><div><h3>${p.name}</h3><p>¥${p.price} · 图片为相近题材占位</p><div class="cart-line-bottom"><div class="cart-quantity"><button data-cart-change="${p.id}" data-delta="-1" aria-label="减少${p.name}数量">−</button><span>${data[p.id]}</span><button data-cart-change="${p.id}" data-delta="1" aria-label="增加${p.name}数量">+</button></div><button class="cart-remove" data-cart-remove="${p.id}">移除</button></div></div></article>`).join(''):`<div class="empty-state"><h3>购物袋还空着</h3><p>去发现一份你喜欢的川剧灵感。</p><button class="btn outline" data-action="close-overlay">继续逛逛</button></div>`}${items.length?`<div class="total-line"><span>概念商品合计</span><strong class="price">¥${total}</strong></div><p class="note">商品尚未正式发售，本地预览支持加购与修改数量。</p><button class="btn outline" data-action="close-overlay" style="width:100%;margin-top:25px">继续挑选${I('arrow')}</button>`:''}</section></div>`);updateCartCount()}
+function cart(){const data=C.read('cart',{}),items=C.products.filter(p=>data[p.id]);let total=items.reduce((a,p)=>a+p.price*data[p.id],0);openOverlay(`<div class="dialog-backdrop"><section class="cart-drawer" role="dialog" aria-modal="true" aria-label="我的购物袋"><div class="drawer-head"><h2>我的购物袋</h2><button data-action="close-overlay" aria-label="关闭购物袋">${I('close')}</button></div>${items.length?items.map(p=>`<article class="cart-line"><img src="assets/images/${p.image}" alt=""><div><h3>${p.name}</h3><p>¥${p.price}</p><div class="cart-line-bottom"><div class="cart-quantity"><button data-cart-change="${p.id}" data-delta="-1" aria-label="减少${p.name}数量">−</button><span>${data[p.id]}</span><button data-cart-change="${p.id}" data-delta="1" aria-label="增加${p.name}数量">+</button></div><button class="cart-remove" data-cart-remove="${p.id}">移除</button></div></div></article>`).join(''):`<div class="empty-state"><h3>购物袋还空着</h3><p>去发现一份你喜欢的川剧灵感。</p><button class="btn outline" data-action="close-overlay">继续逛逛</button></div>`}${items.length?`<div class="total-line"><span>概念商品合计</span><strong class="price">¥${total}</strong></div><p class="note">商品尚未正式发售，本地预览支持加购与修改数量。</p><button class="btn outline" data-action="close-overlay" style="width:100%;margin-top:25px">继续挑选${I('arrow')}</button>`:''}</section></div>`);updateCartCount()}
 function filterArticles(){const list=C.articles.filter(a=>(activeCategory==='全部'||a.category===activeCategory)&&(a.name+a.category+a.paragraphs.join('')).includes(articleQuery));$('#article-grid').innerHTML=C.articleTiles(list);$('#article-count').textContent=`共 ${list.length} 个故事`;$$('[data-category]').forEach(b=>{const on=b.dataset.category===activeCategory;b.classList.toggle('active',on);b.setAttribute('aria-selected',on)})}
 function updateSummary(){C.write('booking',C.booking);$('#summary-date').textContent=C.dateText();$('#summary-tier').textContent=C.booking.tier;$('#summary-unit').textContent=C.price();$('#summary-seats').textContent=C.seatText();$('#summary-count').textContent=C.booking.seats.length;$('#summary-total').textContent='¥'+C.price()*C.booking.seats.length;$('[data-action="confirm-seats"]').disabled=!C.booking.seats.length;$$('[data-seat]').forEach(b=>{const on=C.booking.seats.includes(b.dataset.seat);b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on);if(!b.disabled)b.textContent=on?'✓':b.dataset.seat.split('-')[1]})}
 function refreshOrders(){const canceled=C.read('canceled',[]);C.orders.forEach(o=>{if(canceled.includes(o.id)){o.status='已取消';o.key='booking';o.cta='重新购票'}});$('#order-list').innerHTML=C.orderRows(C.orders.filter(o=>orderFilter==='全部'||o.status===orderFilter))}
@@ -88,7 +88,7 @@ if(kind==='workshop')html=`<h3>预约一场手作相遇</h3><p class="note">活�
 target.innerHTML=`<div class="workbench">${html}</div>`;if(kind==='voice'){quizIndex=0;quizScore=0;showQuiz()}target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});target.setAttribute('tabindex','-1');target.focus({preventScroll:true})}
 let quizIndex=0,quizScore=0,quizAnswered=false;
 function showQuiz(){quizAnswered=false;const q=window.CHUANJU_QUIZ[quizIndex];$('#quiz-body').innerHTML=`<p class="small muted" style="margin-bottom:16px">川剧小问答 · ${quizIndex+1} / 3</p><h3>${q.q}</h3><div class="quiz-options">${q.options.map((s,i)=>`<button data-answer="${i}">${s}</button>`).join('')}</div><p id="quiz-feedback" class="small" role="status"></p><button class="btn outline" data-action="next-quiz" hidden style="margin:22px 0">${quizIndex===2?'查看结果':'下一题'}${I('arrow')}</button>`}
-function savePoster(){const canvas=document.createElement('canvas');canvas.width=960;canvas.height=1200;const x=canvas.getContext('2d'),photo=$('#diy-photo');x.fillStyle=$('.poster-preview').style.background||'#a3332c';x.fillRect(0,0,960,1200);x.strokeStyle='#d6bf8e';x.lineWidth=2;x.strokeRect(28,28,904,1144);const w=740,h=830,ratio=Math.min(w/photo.naturalWidth,h/photo.naturalHeight);x.drawImage(photo,(960-photo.naturalWidth*ratio)/2,70,photo.naturalWidth*ratio,photo.naturalHeight*ratio);x.fillStyle='#fff0d7';x.textAlign='center';x.font='42px ChuanSerif';x.fillText($('#diy-text').value||'千面之间，自有川韵',480,1000);x.font='22px ChuanSans';x.fillText('川韵遗音 · 灵感纪念',480,1065);x.font='14px ChuanSans';x.fillText('脸谱照片：Esc861 / 公有领域 · 中国戏曲通用脸谱示意',480,1130);try{const a=document.createElement('a');a.download='川韵遗音-灵感纪念卡.png';a.href=canvas.toDataURL('image/png');a.click();toast('灵感卡已准备好，请查看浏览器下载')}catch{toast('当前浏览器限制图片下载，可截图保存这张灵感卡')}}
+function savePoster(){const canvas=document.createElement('canvas');canvas.width=960;canvas.height=1200;const x=canvas.getContext('2d'),photo=$('#diy-photo');x.fillStyle=$('.poster-preview').style.background||'#a3332c';x.fillRect(0,0,960,1200);x.strokeStyle='#d6bf8e';x.lineWidth=2;x.strokeRect(28,28,904,1144);const w=740,h=830,ratio=Math.min(w/photo.naturalWidth,h/photo.naturalHeight);x.drawImage(photo,(960-photo.naturalWidth*ratio)/2,70,photo.naturalWidth*ratio,photo.naturalHeight*ratio);x.fillStyle='#fff0d7';x.textAlign='center';x.font='42px ChuanSerif';x.fillText($('#diy-text').value||'千面之间，自有川韵',480,1000);x.font='22px ChuanSans';x.fillText('川韵遗音 · 灵感纪念',480,1065);x.font='14px ChuanSans';x.fillText('脸谱照片：Esc861 / 公有领域',480,1130);try{const a=document.createElement('a');a.download='川韵遗音-灵感纪念卡.png';a.href=canvas.toDataURL('image/png');a.click();toast('灵感卡已准备好，请查看浏览器下载')}catch{toast('当前浏览器限制图片下载，可截图保存这张灵感卡')}}
 function validPhone(s){return /^1[3-9]\d{9}$/.test(s.replace(/\s/g,''))}
 function setFormMessage(form,s,state='success'){const msg=$('.form-message',form);msg.dataset.state=state;msg.textContent=s;}
 function go(url){location.href=url}
@@ -96,7 +96,7 @@ document.addEventListener('click',e=>{
 const b=e.target.closest('button,a');if(!b)return;
 if(b.dataset.action){const a=b.dataset.action;
 if(a==='menu')menu();else if(a==='search')search();else if(a==='close-overlay')closeOverlay();else if(a==='cart')cart();else if(legal[a])dialog(legal[a][0],`<p>${legal[a][1]}</p>`);
-else if(a==='credits')dialog('图片与版权',`<p>本次仅使用此前已收集的免费照片，无付费AI生图。部分剧目、体验、人物与文创图片为相近题材示意。</p><p>川剧舞台：David McBride / CC0；Colegota / CC BY-SA 2.5 es；Itsperrygood / CC BY-SA 4.0。脸谱：Esc861 / 公有领域，Ralbahitha / CC BY-SA 4.0。变脸：Marc Cooper / CC0。</p><p>完整作者、素材来源与授权链接请查看<a class="text-link" href="credits.html" target="_blank" rel="noopener">图片与字体授权说明</a>。字体使用 Noto Sans SC 与 Noto Serif SC，按 SIL Open Font License 授权。</p>`);
+else if(a==='credits')dialog('图片与版权',`<p>川剧舞台：David McBride / CC0；Colegota / CC BY-SA 2.5 es；Itsperrygood / CC BY-SA 4.0。脸谱：Esc861 / 公有领域，Ralbahitha / CC BY-SA 4.0。变脸：Marc Cooper / CC0。</p><p>完整作者、素材来源与授权链接请查看<a class="text-link" href="credits.html" target="_blank" rel="noopener">图片与字体授权说明</a>。字体使用 Noto Sans SC 与 Noto Serif SC，按 SIL Open Font License 授权。</p>`);
 else if(a==='reset-articles'){activeCategory='全部';articleQuery='';$('#article-search input').value='';filterArticles()}
 else if(a==='confirm-seats'){if(!C.booking.seats.length)return toast('请先选择至少一个座位');C.write('booking',C.booking);go(C.read('loggedIn',false)?'checkout.html':'login.html?next=checkout')}
 else if(a==='send-code'){const phone=$('#login-form [name=phone]').value;if(!validPhone(phone)){setFormMessage($('#login-form'),'请填写正确的11位手机号，再获取演示验证码。','error');return}$('#code-hint').textContent='演示验证码：123456（无需接收短信）';setFormMessage($('#login-form'),'演示验证码已显示在输入框下方。');b.disabled=true;let seconds=30;b.textContent=`${seconds}秒后重试`;const timer=setInterval(()=>{seconds--;b.textContent=seconds?`${seconds}秒后重试`:'获取验证码';if(!seconds){clearInterval(timer);b.disabled=false}},1000)}
@@ -104,7 +104,7 @@ else if(a==='logout'){C.write('loggedIn',false);go('login.html')}
 else if(a==='notice'){notice=!notice;b.setAttribute('aria-checked',notice)}
 else if(a==='edit-phone'){$('#phone-editor').hidden=!$('#phone-editor').hidden;b.setAttribute('aria-expanded',!$('#phone-editor').hidden);if(!$('#phone-editor').hidden)$('#phone-editor input').focus()}
 else if(a==='print-ticket'){window.print()}
-else if(a==='copy-address'){const address='成都市 · 示例文化街区1号（原型示例，不可用于导航）';if(navigator.clipboard?.writeText)navigator.clipboard.writeText(address).then(()=>toast('示例地址已复制，请勿用于实际导航')).catch(()=>dialog('示例地址',`<p>${address}</p>`));else dialog('示例地址',`<p>${address}</p>`)}
+else if(a==='copy-address'){const address='成都市 · 示例文化街区1号（不可用于导航）';if(navigator.clipboard?.writeText)navigator.clipboard.writeText(address).then(()=>toast('示例地址已复制，请勿用于实际导航')).catch(()=>dialog('示例地址',`<p>${address}</p>`));else dialog('示例地址',`<p>${address}</p>`)}
 else if(a==='save-poster')savePoster();
 else if(a==='next-quiz'){quizIndex++;if(quizIndex<3)showQuiz();else $('#quiz-body').innerHTML=`<h3>你已完成这段川剧小探索</h3><p style="margin:20px 0">答对 ${quizScore} / 3 题。再读一个故事，把今天的好奇继续下去。</p><a class="btn" href="knowledge.html">继续探索川剧百科${I('arrow')}</a>`}
 }
@@ -208,13 +208,49 @@ const footerRail=$('.home-footer-rail');
 if(footerRail&&'IntersectionObserver' in window){
   const toggle=$('.home-rail-toggle',footerRail), track=$('.home-rail-track',footerRail);
   let visible=false, paused=false, lastY=window.scrollY;
+  // Each copy of a panel shares the same flip phase, including at the loop seam.
+  const timings=[2.6,6.1,4.2,7.6,5.4,8.5];
+  const flipDuration=1050;
+  const flips=timings.map((delay,index)=>{
+    const axis=index%2===0?'Y':'X';
+    const half=flipDuration+delay*1000;
+    const idle=1-flipDuration/half;
+    const ease='cubic-bezier(.45,0,.2,1)';
+    const frames=[
+      {transform:`rotate${axis}(0deg)`,offset:0},
+      {transform:`rotate${axis}(0deg)`,offset:idle/2,easing:ease},
+      {transform:`rotate${axis}(180deg)`,offset:.5},
+      {transform:`rotate${axis}(180deg)`,offset:(1+idle)/2,easing:ease},
+      {transform:`rotate${axis}(360deg)`,offset:1},
+    ];
+    const animations=$$(`[data-rail-tile="${index}"] .home-rail-rotor`,track).filter(el=>el.animate).map(el=>{
+      const animation=el.animate(frames,{duration:half*2,iterations:Infinity,fill:'both'});
+      animation.pause();animation.currentTime=0;
+      return animation;
+    });
+    return {animations,half};
+  });
+  track.addEventListener('pointerover',e=>{
+    if(e.pointerType!=='mouse'||!footerRail.classList.contains('is-playing'))return;
+    const tile=e.target.closest('[data-rail-tile]');
+    if(!tile||tile.contains(e.relatedTarget))return;
+    const {animations,half}=flips[Number(tile.dataset.railTile)];
+    const time=animations[0]?.currentTime;
+    if(typeof time!=='number')return;
+    const remaining=half-time%half;
+    if(remaining<=flipDuration)return;
+    const start=time+remaining-flipDuration;
+    animations.forEach(animation=>{animation.currentTime=start;});
+  });
   function syncRail(){
     toggle.hidden=!canAnimate.matches;
     const label=paused?'播放图形滚动':'暂停图形滚动';
     toggle.setAttribute('aria-label',label);
     toggle.title=label;
     footerRail.classList.toggle('is-user-paused',paused);
-    footerRail.classList.toggle('is-playing',visible&&!paused&&canAnimate.matches&&!document.hidden);
+    const playing=visible&&!paused&&canAnimate.matches&&!document.hidden;
+    footerRail.classList.toggle('is-playing',playing);
+    flips.forEach(({animations})=>animations.forEach(animation=>{if(playing)animation.play();else animation.pause();}));
   }
   const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;syncRail();});
   observer.observe(footerRail);
