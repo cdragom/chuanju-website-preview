@@ -23,11 +23,10 @@ function mount(rail, T) {
   const canvas = document.createElement('canvas');
   canvas.className = 'home-rail-stage';
   const renderer = new T.WebGLRenderer({canvas, alpha:true, antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.setClearColor(0, 0);
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, .1, 20);
   camera.position.z = 6;
-  const scene = new T.Scene();
   const track = rail.querySelector('.home-rail-track');
   const tiles = [...track.querySelectorAll('.home-rail-tile')];
   const loader = new T.TextureLoader();
@@ -39,14 +38,13 @@ function mount(rail, T) {
     [[0,0,.5,.5], '#e8a2a2', '#ac4235', 'x', 3200],
     [[1,0,0,0], '#392d25', '#608580', 'y', 5700],
     [[0,0,0,1], '#cb9246', '#9d4738', 'x', 6400],
-    [[.5,.5,0,0], '#608580', '#31594e', 'slide', 4800],
+    [[.5,.5,0,0], '#608580', '#31594e', 'x', 4800, 1.25],
   ];
-  const solids = designs.map(([corners, face, wall, axis, wait], i) => {
-    const tall = axis === 'slide';
-    const geometry = new T.ExtrudeGeometry(outline(T, corners, tall ? 2.7 : 2), {
-      depth:2, bevelEnabled:false, curveSegments:24,
+  const solids = designs.map(([corners, face, wall, axis, wait, depth = 2], i) => {
+    const geometry = new T.ExtrudeGeometry(outline(T, corners), {
+      depth, bevelEnabled:false, curveSegments:24,
     });
-    geometry.translate(0, 0, -1);
+    geometry.translate(0, 0, -depth / 2);
     const {position, uv} = geometry.attributes;
     // Normalize photo UVs on both caps and keep the back readable after a half turn.
     const caps = geometry.groups[0];
@@ -66,16 +64,29 @@ function mount(rail, T) {
       lid.needsUpdate = true;
     });
     const mesh = new T.Mesh(geometry, [lid, new T.MeshBasicMaterial({color:wall})]);
-    mesh.visible = false;
+    const scene = new T.Scene();
     scene.add(mesh);
-    return {mesh, axis, wait, pose:0, turn:null};
+    return {scene, mesh, axis, wait, angle:0, turn:null};
   });
   rail.append(canvas);
 
-  let frame = 0, last = null, elapsed = 0, width = 0, height = 0, contextLost = false;
+  let frame = 0, last = null, elapsed = 0, contextLost = false;
+  let layout = null;
+  const resize = new ResizeObserver(() => {layout = null;});
+  resize.observe(rail);
+  resize.observe(track);
+  function measure(bounds, origin) {
+    const w = Math.round(bounds.width), h = Math.round(bounds.height);
+    renderer.setSize(w, h, false);
+    const views = tiles.map(tile => {
+      const rect = tile.getBoundingClientRect();
+      return {x:rect.left-origin.left, bottom:rect.bottom-origin.top, size:rect.width, scene:solids[Number(tile.dataset.railTile)].scene};
+    });
+    return {width:w, views};
+  }
   const active = () => rail.classList.contains('is-playing') && !contextLost;
   function begin(solid, hover) {
-    if (!solid.turn) solid.turn = {at:elapsed, duration:hover ? 800 : solid.axis === 'slide' ? 700 : 1400};
+    if (!solid.turn) solid.turn = {at:elapsed, duration:hover ? 800 : 1400};
   }
   track.addEventListener('pointerover', e => {
     if (!active() || e.pointerType !== 'mouse') return;
@@ -85,39 +96,30 @@ function mount(rail, T) {
   function render(now) {
     frame = 0;
     if (!active()) return;
-    elapsed += last === null ? 0 : Math.min(64, now - last);
+    elapsed += last === null ? 0 : now - last;
     last = now;
     const bounds = rail.getBoundingClientRect();
-    const w = Math.round(bounds.width), h = Math.round(bounds.height);
-    if (w !== width || h !== height) renderer.setSize(width = w, height = h, false);
+    const origin = track.getBoundingClientRect();
+    layout ??= measure(bounds, origin);
     renderer.clear();
     for (const solid of solids) {
-      const {mesh, axis} = solid;
       if (elapsed >= solid.wait) begin(solid, false);
       const turn = solid.turn;
-      const p = turn ? Math.min(1, (elapsed - turn.at) / turn.duration) : 0;
-      const ease = p < .5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
-      const step = solid.pose + ease;
-      if (axis === 'slide') {
-        mesh.position.y = -.35 + .7 * (solid.pose === 0 ? ease : 1 - ease);
-        mesh.rotation.y = Math.sin(Math.PI * ease) * .52 * (solid.pose === 0 ? 1 : -1);
-      } else {
-        mesh.rotation[axis] = -step * Math.PI;
-      }
+      if (!turn) continue;
+      const p = Math.min(1, (elapsed - turn.at) / turn.duration);
+      const eased = (1 - Math.cos(Math.PI * p)) / 2;
+      solid.mesh.rotation[solid.axis] = solid.angle - eased * Math.PI;
       if (p === 1) {
-        solid.pose = 1 - solid.pose;
+        solid.angle = (solid.angle - Math.PI) % (2 * Math.PI);
         solid.turn = null;
         solid.wait = elapsed + 6000;
       }
     }
-    for (const tile of tiles) {
-      const {left, right, bottom, width} = tile.getBoundingClientRect();
-      if (right <= bounds.left || left >= bounds.right) continue;
-      const {mesh} = solids[Number(tile.dataset.railTile)];
-      renderer.setViewport(Math.round(left - bounds.left), Math.round(bounds.bottom - bottom), Math.round(width), Math.round(width));
-      mesh.visible = true;
-      renderer.render(scene, camera);
-      mesh.visible = false;
+    for (const view of layout.views) {
+      const x = view.x + origin.left - bounds.left;
+      if (x + view.size <= 0 || x >= layout.width) continue;
+      renderer.setViewport(x, bounds.bottom - origin.top - view.bottom, view.size, view.size);
+      renderer.render(view.scene, camera);
     }
     if (!rail.classList.contains('has-stage')) rail.classList.add('has-stage');
     frame = requestAnimationFrame(render);
@@ -137,13 +139,13 @@ function mount(rail, T) {
   }
   new MutationObserver(sync).observe(rail, {attributes:true, attributeFilter:['class']});
   canvas.addEventListener('webglcontextlost', e => {e.preventDefault(); contextLost = true; sync();});
-  canvas.addEventListener('webglcontextrestored', () => {contextLost = false; width = height = 0; sync();});
+  canvas.addEventListener('webglcontextrestored', () => {contextLost = false; layout = null; sync();});
   sync();
 }
 
-function outline(T, corners, height) {
+function outline(T, corners) {
   const [tl, tr, br, bl] = corners.map(r => 2 * r);
-  const t = height / 2, b = -t;
+  const t = 1, b = -1;
   const shape = new T.Shape();
   shape.moveTo(-1 + tl, t);
   shape.lineTo(1 - tr, t);

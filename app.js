@@ -204,6 +204,56 @@ if(storyPanels?.animate&&'IntersectionObserver' in window){
   },{threshold:.28});
   observer.observe(storyPanels);
 }
+const gallery=$('#stories .hanging-panels');
+if(gallery){
+  let selected=$('.is-expanded',gallery);
+  let lastX, lastY;
+  function expand(target){
+    const card=target.closest('.hanging-panel');
+    if(!card||card===selected)return;
+    selected.classList.remove('is-expanded');
+    card.classList.add('is-expanded');
+    selected=card;
+  }
+  gallery.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='mouse'||(e.clientX===lastX&&e.clientY===lastY))return;
+    lastX=e.clientX;lastY=e.clientY;
+    expand(e.target);
+  },{passive:true});
+  gallery.addEventListener('pointerleave',()=>{lastX=lastY=undefined;});
+  gallery.addEventListener('focusin',e=>expand(e.target));
+}
+
+// Keep one accessible label; the incoming line is a visual copy only.
+const rollingButtons='button:not(.seat,.swatch,.switch), a:is(.btn,.book-nav,.text-link,.opening-next,.tool), .performance-cta';
+function prepareRoll(control){
+  for(const node of [...control.childNodes]){
+    if(node.nodeType!==Node.TEXT_NODE||!(/\p{L}/u.test(node.data)))continue;
+    const clip=document.createElement('span');
+    const line=document.createElement('span');
+    const copy=document.createElement('span');
+    clip.className='button-roll';line.className='button-roll-line';copy.className='button-roll-copy';
+    copy.setAttribute('aria-hidden','true');
+    copy.textContent=node.data.trim();
+    node.replaceWith(clip);
+    line.append(node,copy);clip.append(line);
+  }
+}
+const rollRoot=$('#app');
+const prepareButtons=root=>{
+  if(root.matches(rollingButtons))prepareRoll(root);
+  root.querySelectorAll(rollingButtons).forEach(prepareRoll);
+};
+prepareButtons(rollRoot);
+new MutationObserver(records=>{
+  const controls=new Set();
+  for(const {target,addedNodes} of records){
+    if(target.nodeType===Node.ELEMENT_NODE&&target.matches(rollingButtons))controls.add(target);
+    for(const node of addedNodes)if(node.nodeType===Node.ELEMENT_NODE&&node.isConnected)prepareButtons(node);
+  }
+  controls.forEach(prepareRoll);
+}).observe(rollRoot,{childList:true,subtree:true});
+
 const footerRail=$('.home-footer-rail');
 if(footerRail&&'IntersectionObserver' in window){
   const track=$('.home-rail-track',footerRail);
@@ -259,7 +309,7 @@ if(footerRail&&'IntersectionObserver' in window){
   window.addEventListener('scroll',()=>{
     const distance=Math.abs(window.scrollY-lastY);
     lastY=window.scrollY;
-    if(!distance||!footerRail.classList.contains('is-playing'))return;
+    if(footerRail.classList.contains('rail-morph')||!distance||!footerRail.classList.contains('is-playing'))return;
     const loop=track.getAnimations?.()[0];
     if(typeof loop?.currentTime==='number')loop.currentTime+=Math.min(distance*2,95);
   },{passive:true});
