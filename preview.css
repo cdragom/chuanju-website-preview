@@ -333,14 +333,12 @@ body[data-page="home"] #continuing { min-height: min(80svh, 830px); padding-bott
   padding-bottom: clamp(12px,1.2vw,22px);
   background: var(--paper);
 }
-.home-rail-controls { display:flex; justify-content:flex-end; margin-bottom:8px; }
-.home-rail-toggle { width:36px; height:36px; display:grid; place-items:center; border:1px solid var(--line); border-radius:50%; color:var(--green); background:var(--paper); }
-.home-rail-toggle[hidden], .rail-play-icon, .is-user-paused .rail-pause-icon { display:none; }
-.is-user-paused .rail-play-icon { display:inline; }
-.home-rail-toggle:hover { color:var(--white); background:var(--green); border-color:var(--green); }
 .home-rail-track { display:flex; width:max-content; margin-left:calc(var(--rail-tile) * -.74); }
 .home-rail-set { display:flex; flex:none; gap:var(--rail-gap); padding-right:var(--rail-gap); }
 .home-rail-tile { flex:none; width:var(--rail-tile); aspect-ratio:1; perspective:calc(var(--rail-tile) * 2.8); }
+.rail-slide { padding-top:24px; }
+.rail-morph,.rail-dark { padding-top:36px; }
+.rail-slide .home-rail-tile { position:relative; }
 .home-rail-rotor { position:relative; width:100%; height:100%; transform-style:preserve-3d; pointer-events:none; }
 .home-rail-shape { position:absolute; inset:0; overflow:hidden; backface-visibility:hidden; }
 .home-rail-back { transform:rotateY(180deg); }
@@ -350,10 +348,7 @@ body[data-page="home"] #continuing { min-height: min(80svh, 830px); padding-bott
 .home-rail-back.rail-quarter { background:#ac7133; }
 .home-rail-back.rail-jade { background:#426b59; }
 .home-rail-back img { filter:brightness(.87) saturate(.86); }
-.rail-dark { background:#222e2b; padding-top:24px; }
-.rail-dark .home-rail-toggle { background:#222e2b; border-color:#d9c9a66b; color:#f7eed9; }
-.rail-dark .home-rail-toggle:hover { background:#f7eed9; color:var(--green); }
-.rail-dark .home-rail-toggle:focus-visible { outline-color:#f1d59a; }
+.rail-dark { background:#222e2b; }
 .rail-dark .rail-jade:not(.home-rail-back) { background:#427261; }
 .rail-dark .rail-jade.home-rail-back { background:#5c8d77; }
 body[data-page="knowledge"] .portrait-strip figcaption { margin-top:12px; }
@@ -372,7 +367,6 @@ body[data-page="knowledge"] .portrait-strip figcaption { margin-top:12px; }
   .home-footer-rail.is-playing .home-rail-track { animation-play-state:running; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .home-rail-toggle { display:none; }
   .home-rail-rotor { transform:none !important; }
 }
 @media print { .home-footer-rail { display:none; } }

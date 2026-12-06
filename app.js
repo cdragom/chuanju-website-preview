@@ -206,12 +206,13 @@ if(storyPanels?.animate&&'IntersectionObserver' in window){
 }
 const footerRail=$('.home-footer-rail');
 if(footerRail&&'IntersectionObserver' in window){
-  const toggle=$('.home-rail-toggle',footerRail), track=$('.home-rail-track',footerRail);
-  let visible=false, paused=false, lastY=window.scrollY;
+  const track=$('.home-rail-track',footerRail);
+  const morph=footerRail.classList.contains('rail-morph');
+  let visible=false, lastY=window.scrollY;
   // Each copy of a panel shares the same flip phase, including at the loop seam.
   const timings=[2.6,6.1,4.2,7.6,5.4,8.5];
-  const flipDuration=1050;
-  const flips=timings.map((delay,index)=>{
+  const flipDuration=morph?1400:1050;
+  const flips=footerRail.classList.contains('rail-slide')?[]:timings.map((delay,index)=>{
     const axis=index%2===0?'Y':'X';
     const half=flipDuration+delay*1000;
     const idle=1-flipDuration/half;
@@ -223,10 +224,33 @@ if(footerRail&&'IntersectionObserver' in window){
       {transform:`rotate${axis}(180deg)`,offset:(1+idle)/2,easing:ease},
       {transform:`rotate${axis}(360deg)`,offset:1},
     ];
-    const animations=$$(`[data-rail-tile="${index}"] .home-rail-rotor`,track).filter(el=>el.animate).map(el=>{
-      const animation=el.animate(frames,{duration:half*2,iterations:Infinity,fill:'both'});
-      animation.pause();animation.currentTime=0;
-      return animation;
+    const options={duration:half*2,iterations:Infinity,fill:'both'};
+    const animations=$$(`[data-rail-tile="${index}"] .home-rail-rotor`,track).filter(el=>el.animate).flatMap(rotor=>{
+      const group=[rotor.animate(frames,options)];
+      if(morph){
+        const transitions=[
+          ['50% 50% 50% 50%','50% 50% 0% 0%','#3c6859','#a95547'],
+          ['50% 50% 0% 0%','0% 0% 50% 50%','#608580','#ad6c38'],
+          ['0% 0% 50% 50%','0% 100% 0% 0%','#b55449','#38695b'],
+          ['100% 0% 0% 0%','0% 0% 0% 100%','#392d25','#ac7133'],
+          ['0% 0% 0% 100%','50% 50% 50% 50%','#cb9246','#a8493d'],
+          ['50% 50% 50% 50%','50% 50% 0% 0%','#31594e','#637d88'],
+        ];
+        const [from,to,ink,nextInk]=transitions[index];
+        const shapeFrames=[
+          {borderRadius:from,backgroundColor:ink,offset:0},
+          {borderRadius:from,backgroundColor:ink,offset:idle/2,easing:ease},
+          {borderRadius:to,backgroundColor:nextInk,offset:.5},
+          {borderRadius:to,backgroundColor:nextInk,offset:(1+idle)/2,easing:ease},
+          {borderRadius:from,backgroundColor:ink,offset:1},
+        ];
+        const [front,back]=rotor.children;
+        group.push(front.animate(shapeFrames,options),back.animate(shapeFrames,options));
+        // Photos and solid faces trade places as the shape turns on edge.
+        if(front.firstElementChild)back.firstElementChild.remove();
+      }
+      group.forEach(animation=>{animation.pause();animation.currentTime=0;});
+      return group;
     });
     return {animations,half};
   });
@@ -234,7 +258,9 @@ if(footerRail&&'IntersectionObserver' in window){
     if(e.pointerType!=='mouse'||!footerRail.classList.contains('is-playing'))return;
     const tile=e.target.closest('[data-rail-tile]');
     if(!tile||tile.contains(e.relatedTarget))return;
-    const {animations,half}=flips[Number(tile.dataset.railTile)];
+    const flip=flips[Number(tile.dataset.railTile)];
+    if(!flip)return;
+    const {animations,half}=flip;
     const time=animations[0]?.currentTime;
     if(typeof time!=='number')return;
     const remaining=half-time%half;
@@ -243,18 +269,12 @@ if(footerRail&&'IntersectionObserver' in window){
     animations.forEach(animation=>{animation.currentTime=start;});
   });
   function syncRail(){
-    toggle.hidden=!canAnimate.matches;
-    const label=paused?'播放图形滚动':'暂停图形滚动';
-    toggle.setAttribute('aria-label',label);
-    toggle.title=label;
-    footerRail.classList.toggle('is-user-paused',paused);
-    const playing=visible&&!paused&&canAnimate.matches&&!document.hidden;
+    const playing=visible&&canAnimate.matches&&!document.hidden;
     footerRail.classList.toggle('is-playing',playing);
     flips.forEach(({animations})=>animations.forEach(animation=>{if(playing)animation.play();else animation.pause();}));
   }
   const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;syncRail();});
   observer.observe(footerRail);
-  toggle.addEventListener('click',()=>{paused=!paused;syncRail();});
   canAnimate.addEventListener('change',syncRail);
   document.addEventListener('visibilitychange',syncRail);
   // A small scroll boost advances the same loop without taking over page scroll.
