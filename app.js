@@ -207,12 +207,11 @@ if(storyPanels?.animate&&'IntersectionObserver' in window){
 const footerRail=$('.home-footer-rail');
 if(footerRail&&'IntersectionObserver' in window){
   const track=$('.home-rail-track',footerRail);
-  const morph=footerRail.classList.contains('rail-morph');
   let visible=false, lastY=window.scrollY;
   // Each copy of a panel shares the same flip phase, including at the loop seam.
   const timings=[2.6,6.1,4.2,7.6,5.4,8.5];
-  const flipDuration=morph?1400:1050;
-  const flips=footerRail.classList.contains('rail-slide')?[]:timings.map((delay,index)=>{
+  const flipDuration=1050;
+  const flips=footerRail.classList.contains('rail-dark')?timings.map((delay,index)=>{
     const axis=index%2===0?'Y':'X';
     const half=flipDuration+delay*1000;
     const idle=1-flipDuration/half;
@@ -226,34 +225,13 @@ if(footerRail&&'IntersectionObserver' in window){
     ];
     const options={duration:half*2,iterations:Infinity,fill:'both'};
     const animations=$$(`[data-rail-tile="${index}"] .home-rail-rotor`,track).filter(el=>el.animate).flatMap(rotor=>{
-      const group=[rotor.animate(frames,options)];
-      if(morph){
-        const transitions=[
-          ['50% 50% 50% 50%','50% 50% 0% 0%','#3c6859','#a95547'],
-          ['50% 50% 0% 0%','0% 0% 50% 50%','#608580','#ad6c38'],
-          ['0% 0% 50% 50%','0% 100% 0% 0%','#b55449','#38695b'],
-          ['100% 0% 0% 0%','0% 0% 0% 100%','#392d25','#ac7133'],
-          ['0% 0% 0% 100%','50% 50% 50% 50%','#cb9246','#a8493d'],
-          ['50% 50% 50% 50%','50% 50% 0% 0%','#31594e','#637d88'],
-        ];
-        const [from,to,ink,nextInk]=transitions[index];
-        const shapeFrames=[
-          {borderRadius:from,backgroundColor:ink,offset:0},
-          {borderRadius:from,backgroundColor:ink,offset:idle/2,easing:ease},
-          {borderRadius:to,backgroundColor:nextInk,offset:.5},
-          {borderRadius:to,backgroundColor:nextInk,offset:(1+idle)/2,easing:ease},
-          {borderRadius:from,backgroundColor:ink,offset:1},
-        ];
-        const [front,back]=rotor.children;
-        group.push(front.animate(shapeFrames,options),back.animate(shapeFrames,options));
-        // Photos and solid faces trade places as the shape turns on edge.
-        if(front.firstElementChild)back.firstElementChild.remove();
-      }
-      group.forEach(animation=>{animation.pause();animation.currentTime=0;});
-      return group;
+      const animation=rotor.animate(frames,options);
+      animation.pause();
+      animation.currentTime=0;
+      return [animation];
     });
     return {animations,half};
-  });
+  }):[];
   track.addEventListener('pointerover',e=>{
     if(e.pointerType!=='mouse'||!footerRail.classList.contains('is-playing'))return;
     const tile=e.target.closest('[data-rail-tile]');

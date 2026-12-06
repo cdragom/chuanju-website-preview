@@ -36,13 +36,16 @@ function header(){return `<a class="skip" href="#main">跳转到主要内容</a>
 function footer(){return `<footer class="site-footer"><div class="container"><div class="footer-grid"><div>${brand(true)}<p>让川剧活在当下，让每一份好奇都有回响。</p></div><div class="footer-links"><div><a href="knowledge.html">认识川剧</a><a href="experience.html">沉浸体验</a><a href="shows.html">演出活动</a></div><div><a href="guide.html">初次来访</a><a href="venue.html">到场指南</a><a href="orders.html">我的订单</a></div><div><a href="about.html">关于我们</a><a href="collaborate.html">合作共创</a><button class="small" data-action="credits" style="padding:0;color:inherit">图片与版权</button></div></div></div><div class="copyright"><span>© 2026 川韵遗音</span></div></div></footer>`}
 function chapters(items){return `<nav class="chapter-nav" aria-label="章节导航">${items.map(([id,s])=>`<a href="#${id}" aria-label="${s}"><span>${s}</span></a>`).join('')}</nav>`}
 function footerShapeRail(variant){
-  const tiles=[
+  const tiles=variant==='morph'? [
+    ['jade',''], ['round','opera-128766070.jpg'], ['bowl',''],
+    ['fan','opera-145042788.jpg'], ['quarter',''], ['arch','']
+  ]:[
     ['round','opera-128766070.jpg'], ['arch',''], ['bowl',''],
     ['fan','opera-145042788.jpg'], ['quarter',''], ['jade','']
   ];
   const repeat=()=>`<div class="home-rail-set">${tiles.map(([shape,file],i)=>{
     const face=(back=false)=>`<div class="home-rail-shape rail-${shape}${back?' home-rail-back':''}">${file?img(file,''):''}</div>`;
-    const faces=variant==='slide'?face():`<div class="home-rail-rotor">${face()}${face(true)}</div>`;
+    const faces=variant!=='dark'?face():`<div class="home-rail-rotor">${face()}${face(true)}</div>`;
     return `<div class="home-rail-tile" data-rail-tile="${i}">${faces}</div>`;
   }).join('')}</div>`;
   return `<div id="footer-rail" class="home-footer-rail rail-${variant}" aria-hidden="true"><div class="home-rail-track">${repeat()}${repeat()}</div></div>`;
