@@ -96,7 +96,6 @@ document.addEventListener('click',e=>{
 const b=e.target.closest('button,a');if(!b)return;
 if(b.dataset.action){const a=b.dataset.action;
 if(a==='menu')menu();else if(a==='search')search();else if(a==='close-overlay')closeOverlay();else if(a==='cart')cart();else if(legal[a])dialog(legal[a][0],`<p>${legal[a][1]}</p>`);
-else if(a==='credits')dialog('图片与版权',`<p>川剧舞台：David McBride / CC0；Colegota / CC BY-SA 2.5 es；Itsperrygood / CC BY-SA 4.0。脸谱：Esc861 / 公有领域，Ralbahitha / CC BY-SA 4.0。变脸：Marc Cooper / CC0。</p><p>完整作者、素材来源与授权链接请查看<a class="text-link" href="credits.html" target="_blank" rel="noopener">图片与字体授权说明</a>。字体使用 Noto Sans SC 与 Noto Serif SC，按 SIL Open Font License 授权。</p>`);
 else if(a==='reset-articles'){activeCategory='全部';articleQuery='';$('#article-search input').value='';filterArticles()}
 else if(a==='confirm-seats'){if(!C.booking.seats.length)return toast('请先选择至少一个座位');C.write('booking',C.booking);go(C.read('loggedIn',false)?'checkout.html':'login.html?next=checkout')}
 else if(a==='send-code'){const phone=$('#login-form [name=phone]').value;if(!validPhone(phone)){setFormMessage($('#login-form'),'请填写正确的11位手机号，再获取演示验证码。','error');return}$('#code-hint').textContent='演示验证码：123456（无需接收短信）';setFormMessage($('#login-form'),'演示验证码已显示在输入框下方。');b.disabled=true;let seconds=30;b.textContent=`${seconds}秒后重试`;const timer=setInterval(()=>{seconds--;b.textContent=seconds?`${seconds}秒后重试`:'获取验证码';if(!seconds){clearInterval(timer);b.disabled=false}},1000)}
